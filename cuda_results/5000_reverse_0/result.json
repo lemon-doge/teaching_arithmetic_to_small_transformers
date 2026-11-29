@@ -1,0 +1,13 @@
+{
+  "N": 5000,
+  "format": "reverse",
+  "seed": 0,
+  "accuracy": 1.0,
+  "steps": 5000,
+  "tokens_seen": 20480000,
+  "seconds": 125.55950592644513,
+  "carry_0": 1.0,
+  "carry_1": 1.0,
+  "carry_2": 1.0,
+  "carry_3": 1.0
+}

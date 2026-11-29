@@ -1,0 +1,16 @@
+{
+  "steps": 5000,
+  "batch": 64,
+  "context": 64,
+  "layers": 6,
+  "heads": 6,
+  "width": 384,
+  "val_n": 512,
+  "test_n": 10000,
+  "eval_every": 500,
+  "data_seed": 2026,
+  "gpu": "NVIDIA RTX A6000",
+  "torch": "2.7.1+cu128",
+  "cuda": "12.8",
+  "bf16": true
+}
