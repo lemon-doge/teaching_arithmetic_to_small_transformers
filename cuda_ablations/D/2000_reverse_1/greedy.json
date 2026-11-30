@@ -1,0 +1,13 @@
+{
+  "experiment": "D",
+  "format": "reverse",
+  "seed": 1,
+  "sampling_seed": null,
+  "context": 64,
+  "batch": 256,
+  "decoding": "greedy",
+  "accuracy": 0.3858,
+  "steps": 5000,
+  "tokens_seen": 81920000,
+  "test_n": 10000
+}

@@ -1,0 +1,13 @@
+{
+  "experiment": "E_greedy",
+  "format": "plain",
+  "seed": 0,
+  "sampling_seed": null,
+  "context": 256,
+  "batch": 256,
+  "decoding": "greedy",
+  "accuracy": 0.1537,
+  "steps": 5000,
+  "tokens_seen": 327680000,
+  "test_n": 10000
+}

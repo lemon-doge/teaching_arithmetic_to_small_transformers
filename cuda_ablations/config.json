@@ -1,0 +1,48 @@
+{
+  "baseline_config": {
+    "steps": 5000,
+    "batch": 64,
+    "context": 64,
+    "layers": 6,
+    "heads": 6,
+    "width": 384,
+    "val_n": 512,
+    "test_n": 10000,
+    "eval_every": 500,
+    "data_seed": 2026,
+    "gpu": "NVIDIA RTX A6000",
+    "torch": "2.7.1+cu128",
+    "cuda": "12.8",
+    "bf16": true
+  },
+  "data_sha256": {
+    "train_2000.csv": "4f76d208b4d642456b43ed11ad3dc889a4c4c8f4465807a113dd7d0b31391b51",
+    "val.csv": "6ad499364fc9450403b0154d46750d11ea45f110ac55f40551a17e612be17ef8",
+    "test.csv": "59aa47faa95dfb19d5a494b470e2cf51914b1796c38f8fdef99d27244ab8adc5"
+  },
+  "torch": "2.7.1+cu128",
+  "cuda": "12.8",
+  "gpu": "NVIDIA RTX A6000",
+  "bf16": true,
+  "sampling_seeds": [
+    12345,
+    12346,
+    12347
+  ],
+  "temperature": 0.8,
+  "settings": {
+    "C": [
+      256,
+      64
+    ],
+    "D": [
+      64,
+      256
+    ],
+    "E": [
+      256,
+      256
+    ]
+  },
+  "script_sha256": "51a34ba1753e82a7ba8daa379cd88ec4f52dea85214fecbe31445ec1baa23213"
+}

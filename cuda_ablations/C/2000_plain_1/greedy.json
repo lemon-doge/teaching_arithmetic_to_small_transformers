@@ -1,0 +1,13 @@
+{
+  "experiment": "C",
+  "format": "plain",
+  "seed": 1,
+  "sampling_seed": null,
+  "context": 256,
+  "batch": 64,
+  "decoding": "greedy",
+  "accuracy": 0.238,
+  "steps": 5000,
+  "tokens_seen": 81920000,
+  "test_n": 10000
+}

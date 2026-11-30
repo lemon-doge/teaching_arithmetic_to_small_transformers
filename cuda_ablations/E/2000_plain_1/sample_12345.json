@@ -1,0 +1,13 @@
+{
+  "experiment": "E",
+  "format": "plain",
+  "seed": 1,
+  "sampling_seed": 12345,
+  "context": 256,
+  "batch": 256,
+  "decoding": "temperature_0.8",
+  "accuracy": 0.1337,
+  "steps": 5000,
+  "tokens_seen": 327680000,
+  "test_n": 10000
+}
