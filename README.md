@@ -13,16 +13,6 @@ Does reversing the order of answer digits improve the sample efficiency of a sma
 
 Reversed answers align generation with the digit-wise addition algorithm, which propagates carries from least to most significant digits. Both conditions use identical delimiters, training pairs, architecture, and matched initialization seeds.
 
-## Repository structure
-
-```text
-.
-├── arithmetic_cuda.py       # Standalone experiment
-├── arithmetic_cuda.ipynb    # Notebook version
-├── README.md
-└── .gitignore
-```
-
 ## Setup
 
 Requires an NVIDIA CUDA GPU (target: RTX A6000 / RTX 6000), a compatible NVIDIA driver, Python 3.10+ and a CUDA-enabled PyTorch 2.x installation. Install PyTorch using the instructions at <https://pytorch.org/get-started/locally/> for your environment.
@@ -40,10 +30,6 @@ python -c "import torch; assert torch.cuda.is_available(); print(torch.cuda.get_
 ```bash
 MPLBACKEND=Agg python -u arithmetic_cuda.py 2>&1 | tee train.log
 ```
-
-For overnight runs, use `tmux new -s arithmetic` before launching the command. Detach with `Ctrl+B`, then `D`; reconnect with `tmux attach -t arithmetic`.
-
-Alternatively, install `jupyterlab`, open `arithmetic_cuda.ipynb`, and execute its cells in order on a CUDA-enabled kernel.
 
 ## Experimental protocol
 
