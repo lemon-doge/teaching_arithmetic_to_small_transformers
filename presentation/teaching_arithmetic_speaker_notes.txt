@@ -1,0 +1,136 @@
+Teaching Arithmetic to Small Transformers — speaker script
+20-minute talk; approximate timings. Follow the slide order. The figures are from Lee et al., ICLR 2024, unless labeled our results.
+
+Part 1 — The paper (pp. 1–10)
+
+01 | Teaching Arithmetic to Small Transformers (20s)
+The paper asks what makes arithmetic emerge in a standard next-token predictor. I will first explain the paper, then show selected appendix experiments, and finally present our independent reproduction and the ablations motivated by an unexpected discrepancy.
+Source: Lee et al. · ICLR 2024 · research paper and reproduction
+
+02 | Four representations, one mathematical task (45s)
+Figure 1 is the central result. The authors train small decoder-only Transformers from random initialization, using no specialized arithmetic module. Plain formatting predicts the ordinary result; reverse flips the output digits; simplified scratchpads expose per-digit sums and carries; detailed scratchpads give full execution traces. Structured supervision dramatically reduces the number of unique problems needed. The novelty is the controlled investigation of representation, sampling and scale, not inventing scratchpads.
+Source: Lee et al. · ICLR 2024 · Figure 1, p. 2
+
+03 | Experimental setup (40s)
+The main model is a 10.6-million-parameter NanoGPT: six layers, six attention heads, width 384, character tokenization and learned absolute positions. Examples are packed into a corpus and sampled from random offsets. The loss is on all next tokens, not just answers. Training and test operand pairs are disjoint. The paper compares sampling schemes, model size, data formats, and prompting.
+Source: Lee et al. · ICLR 2024 · Section 3; Appendix I, pp. 43–47
+
+04 | Sampling matters, even before formatting (30s)
+Uniform sampling heavily favors longer operands and middle carry counts. The authors include more short examples and balance carry counts. Figure 2 reports better accuracy from balanced sampling; the right panel uses a narrow y-axis, so differences there are small in absolute percentage points. This is relevant to our implementation, which approximates their balanced sampling.
+Source: Lee et al. · ICLR 2024 · Figure 2, p. 4
+
+05 | Why reverse the answer? (45s)
+Ordinary left-to-right generation can require resolving carries from the least significant digit before the first output. Reversed answers follow the natural schoolbook recurrence: digit sum plus incoming carry, then remainder modulo ten and the next carry. This is an existence argument about computational dependencies, not proof that the Transformer implements the algorithm internally. Reversal still leaves the carry implicit.
+Source: Lee et al. · ICLR 2024 · Section 4, Lemmas 1–2, p. 5
+
+06 | Samples are not tokens (45s)
+Figure 4 compares two notions of efficiency. The scratchpad approaches need fewer distinct problems, because the target gives intermediate information. But each trace is much longer. When the x-axis is the number of tokens in the unique training corpus, reversed output performs best. This is not a FLOP-matched training comparison: the paper separately considers total tokens encountered and uses different training schedules. Also plain and reverse here differ in delimiters, motivating our Figure 8 target.
+Source: Lee et al. · ICLR 2024 · Figure 4, p. 7
+
+07 | Scaling to longer operands (30s)
+Figure 5 extends the result to longer addition tasks. The plain format needs substantially more examples as digit count grows, while reverse and scratchpad formats remain much more sample-efficient. This is training on the target lengths, not zero-shot length extrapolation. Figure 15 later shows the same experiment in separate panels.
+Source: Lee et al. · ICLR 2024 · Figure 5, p. 7
+
+08 | Mixing arithmetic with natural language (35s)
+The authors also mix Shakespeare text with plain and scratchpad arithmetic. In the plain task, one solved example dramatically helps, and two or three add little. Scratchpad accuracy is already near the ceiling in zero-shot; natural-language prefixes can hurt. The paper interprets this partly as matching the training context. I will return to the larger-model comparison in Figure 26.
+Source: Lee et al. · ICLR 2024 · Figure 6, p. 8
+
+09 | Pretraining, tokenization and model scale (35s)
+Figure 7 compares NanoGPT and GPT-2 training from scratch or fine-tuning, with character tokens and BPE tokenization. Spacing digits can make BPE tokenization more consistent. Pretraining can help, but scale and prior knowledge do not remove the need for appropriate data. Pages 9–10 emphasize limitations: generalization to unseen lengths, restricted tasks and the need for more theoretical work. The core contribution is a careful empirical study rather than a universal arithmetic algorithm.
+Source: Lee et al. · ICLR 2024 · Figure 7, p. 8; Sections 8–10
+
+Part 2 — Selected experiments
+
+10 | Addition as low-rank matrix completion (50s)
+Treat every operand pair as an entry of a matrix M, with M_ij = i+j. This is the sum of two rank-one outer products and has rank exactly two for n at least two. Revealed training pairs are observations; recovering unobserved values resembles matrix completion. There is a subtle issue: Appendix B.2 says to zero a 2-by-2 determinant, which is a rank-one constraint, not a rank-two constraint. For instance [[2,3],[3,4]] has determinant −1. For the additive subclass, the correct rectangle identity is M_ij = M_il + M_kj − M_kl. I treat the paper’s threshold as empirical evidence and our additive experiment as a distinct stronger-prior analogue, not a reproduction of their pseudocode.
+Source: Lee et al. · ICLR 2024 · Section 5, p. 6; Appendix B.2, p. 17
+
+11 | The phase transition — and its limits (50s)
+Figure 3 reports sharp recovery transitions with increasing observed entries and, for two-digit addition, a similar transition for NanoGPT around 1,500 examples. Here operands are sampled uniformly rather than balanced. The analogy has limits: a generic low-rank matrix cannot identify an entirely missing row, whereas character-level Transformers can generalize to unseen numbers. Table 1 reports almost perfect reverse accuracy even after excluding 500 operand values. Do not claim that the network internally implements matrix completion.
+Source: Lee et al. · ICLR 2024 · Figure 3, p. 6
+
+12 | The design of intermediate steps matters (30s)
+Figure 12 uses 10,000 subtraction examples. Plain gets 80.5%, reverse 99.6%, detailed version 1 gets 100%, and version 2, which introduces operand comparison, only 89.9%. The y-axis starts at 80%, so note the absolute values. More detail does not automatically make the target easier: the intermediate operations must themselves be learnable.
+Source: Lee et al. · ICLR 2024 · Figure 12, p. 22
+
+13 | Is correct intermediate supervision important? (30s)
+Here A is the digit-wise result and C the carry or borrow. The authors corrupt A, C, or both in simplified scratchpads while retaining the final arithmetic target. The accurate trace leads to faster sample-wise improvement, particularly in the low-data regime. With enough data the noisy conditions can still improve substantially. This indicates that informative intermediate targets help, not simply longer strings. The plots are sample-count sweeps, not training-step curves.
+Source: Lee et al. · ICLR 2024 · Figure 13, p. 22
+
+14 | Where do sine and square root fail? (25s)
+Figure 14 plots accuracy by the true numeric output. A prediction is correct when absolute error is at most epsilon. Sine is easier near zero, where sin(x) is approximately x, and near ±1. Square root shows less consistent patterns. The distinction between exact four-decimal accuracy and approximate numerical correctness is essential; changing epsilon changes the metric, not the trained model.
+Source: Lee et al. · ICLR 2024 · Figure 14, p. 24
+
+15 | Longer digits: the detailed view (25s)
+This expands Figure 5 into three panels with different x-axis scales, reaching 100k, 200k and 500k examples. Plain improves with more data but requires much more as operand length grows. Modified formats reach high accuracy sooner. These models are trained from scratch at each target length; this does not demonstrate extrapolation.
+Source: Lee et al. · ICLR 2024 · Figure 15, p. 25
+
+16 | Fine-tuning and forgetting (35s)
+The models initially know three-digit and shorter addition. They are fine-tuned only on four-digit examples. Plain formatting largely forgets the shorter lengths, reverse and simplified scratchpad retain them only partially, and detailed scratchpad largely preserves them while acquiring four-digit accuracy. The learning rates differ by format as shown in the legend, so this is not a strictly matched-learning-rate ablation.
+Source: Lee et al. · ICLR 2024 · Figure 16, p. 25
+
+17 | Learning one additional digit (30s)
+Figure 17 fine-tunes models that already know k-digit addition on data including lengths up to k+1, in their original format. Unlike Figure 16, shorter lengths are retained in the fine-tuning data. Plain requires increasingly many new examples, while modified representations learn the extra digit using roughly a few thousand. Compare the x-axis scales, which differ by panel.
+Source: Lee et al. · ICLR 2024 · Figure 17, p. 26
+
+18 | Beyond addition: decomposability (50s)
+Subtraction behaves much like addition. For multiplication, reverse alone is weak, but detailed scratchpad supervision reaches about 96% at 3,000 examples and roughly 98% at 5,000. The scratchpad uses distributivity: 12×36 = 12×6 + 10×(12×3). Sine uses Taylor expansion and square root uses Newton iteration; exponentiation and division remain difficult subproblems, so the improvement is smaller. Looser numeric tolerances raise measured accuracy substantially.
+Source: Lee et al. · ICLR 2024 · Figure 20, p. 30
+
+19 | Multi-task learning and prompting (40s)
+Rows are test tasks; columns are individual training, joint zero-shot, and joint few-shot with different exemplar operations. Multiplication rises from 4.58% to 14.28% in joint zero-shot; addition with sine prompts reaches 97.06%. The 4.58% is consistent with the plain baseline in Figure 20, not the detailed scratchpad condition. Joint training has 43,000 total examples, so diversity is not isolated from data volume. Sine and square root do not improve with arithmetic prompts over joint zero-shot. The printed “72.83s” is treated as 72.83%.
+Source: Lee et al. · ICLR 2024 · Table 9, p. 31
+
+20 | Prompting in mixed text and arithmetic (35s)
+This extends Figure 6 to GPT-2, with both architectures trained on mixed Shakespeare and arithmetic data. Plain addition benefits strongly from arithmetic exemplars; scratchpad zero-shot performance is near ceiling. Text prompts particularly disrupt scratchpad generation, and their effect varies across exemplars. The bands are variation across prompt choices, not training seeds. This motivates testing whether our longer-context checkpoints are sensitive to zero-shot context, though we have not run that test.
+Source: Lee et al. · ICLR 2024 · Figure 26, p. 36
+
+21 | GPT-3 fine-tuning: subtraction (30s)
+Table 10 compares pretrained GPT-3 models before and after fine-tuning. Detailed scratchpad yields 99.5% for Davinci, 92.5% for Curie, and 81.5% for Ada. Reverse and simplified formats can be worse than plain, suggesting that changing a pretrained model’s familiar representation is not always beneficial. The caption says 1,000 addition samples although the table is about subtraction; the surrounding text describes task-specific fine-tuning. Treat the caption wording as ambiguous rather than claiming cross-task transfer.
+Source: Lee et al. · ICLR 2024 · Table 10, p. 38
+
+22 | GPT-3 fine-tuning: sine and square root (30s)
+Table 11 reports accuracy for three tolerances. Davinci plain sine reaches 85.5% at epsilon 0.005 but only 11% at exact tolerance. Scratchpads do not consistently improve the sine task; for square root the benefit depends on model and tolerance. The authors note that 1,000 fine-tuning examples are insufficient for exact answers and do not claim a definitive comparison with NanoGPT trained on 10,000 examples. This caption also says addition samples, despite the task-specific context.
+Source: Lee et al. · ICLR 2024 · Table 11, p. 38
+
+23 | The limit: length generalization (40s)
+Figure 29 left trains on one- and three-digit examples, skipping two digits, and tests one through four. The omitted two-digit and unseen four-digit lengths remain poor. Right trains on lengths one through seven and tests eight; the eight-digit line stays near zero. The takeaway is that generalization to unseen operand values does not imply generalization to new lengths. This qualifies the stronger language about learning arithmetic algorithms.
+Source: Lee et al. · ICLR 2024 · Figure 29, p. 40
+
+Part 3 — Our reproduction
+
+24 | Our target: isolate output order (40s)
+We chose Figure 8 left rather than Figure 4 because the original plain baseline in Figure 4 lacks the dollar delimiters used by reverse. Both our conditions use exactly the same boundary symbols: $587+648=1235$ versus $587+648=5321$. Figure 8 left is NanoGPT; right is GPT-2. The target is qualitative reproduction of the reverse advantage for held-out addition, not exact numerical replication.
+Source: Lee et al. · ICLR 2024 · Figure 8, p. 16
+
+25 | Our implementation and evaluation (50s)
+We generate nested balanced datasets of 2k, 3k and 5k unique ordered pairs with operands 0–999. We include all one-digit problems, sample two-digit problems and balance carries among three-digit problems. Both formats use identical examples, initialization seeds and batch offsets. Holdout excludes the master training pool and swapped operands; 512 validation and 10,000 test problems are fixed. Our PyTorch model uses the same 6/6/384 dimensions, all-token cross entropy, AdamW, 5,000 steps, BF16 on RTX A6000. Batch and context were 64 each versus the paper’s 256 each: 20.48M versus 327.68M tokens per model. Greedy generation must match every answer digit and the terminating dollar symbol. Two training seeds per condition, not independent data seeds.
+Source: arithmetic_cuda.py · config.json · results.csv
+
+26 | Reproduction: reverse wins at every sample count (50s)
+The solid lines are our measured test accuracy, averaged over two seeds; error bars are sample standard deviations. Dashed points are approximate readings from Figure 8, not author-provided raw data. At 2k, reverse gains 30.42 percentage points; at 3k, 9.72; at 5k, 3.47, reaching 100% on both seeds. The paper’s qualitative claim holds in all six matched comparisons. Our absolute values are much higher than the published curve, despite a 16-fold smaller token budget. That discrepancy becomes the research question for the ablations. These are sample-size curves, not convergence in time.
+Source: Our results · mean_accuracy_pct.csv, sd_accuracy_pct.csv · paper reference visually approximated
+
+27 | Learning curves: accuracy versus optimizer steps (40s)
+This plot is validation accuracy, not the final test set. At 2,000 examples one plain seed plateaus near 55% while the other reaches roughly 82%. The reversed models approach near-perfect accuracy by the end, but some initially learn more slowly than plain. So do not claim that reverse is faster from the first update or that this is a measured grokking phenomenon. We do not have the raw validation trajectories here; this is the original generated plot.
+Source: Our results · learning_curves.png · 512 validation examples
+
+28 | What happens when carries accumulate? (30s)
+This is a new plot computed from the carry-specific columns in results.csv, averaging the two seeds at 2,000 examples. Plain accuracy varies with carry count and seed; reverse remains high for all groups. The result supports the usefulness of reverse representation, but the carry groups also differ in digit patterns and are not an isolated intervention. No confidence intervals are shown here.
+Source: Our results · results.csv · means across 2 seeds
+
+29 | Discrepancy investigation: controlled ablations (45s)
+All ablations use the same fixed 2,000 training pairs, same holdout, architecture dimensions and 5,000 optimizer updates. A is the baseline. B re-evaluates the exact same weights with temperature 0.8, using three sampling seeds. C increases context alone, D batch alone. E-greedy increases both; E uses the same E weights but samples at 0.8. Each training condition has two seeds. The changes increase tokens per update and, for context, positional parameters; thus we are isolating configuration settings at fixed updates, not holding compute constant.
+Source: cuda_arithmetic_ablations.py · config.json
+
+30 | Ablations: training configuration explains much of the gap (55s)
+Bars are means, error bars are sample SD across two training seeds, and dots are seed-level accuracies; sampling seeds are averaged within each training seed. A to B changes less than one percentage point. C lowers reverse accuracy by 33.59 points; D by 42.77. With both settings restored, E gives 14.20% plain and 19.58% reverse, near the paper’s approximate 8% and 26% at 2k. E-greedy versus E again shows a small decoding effect. All twelve matched seed comparisons across the six evaluation conditions favor reverse, but A/B and E/E-greedy share checkpoints. Do not equate these with twelve independent retraining pairs. Longer context and larger batches may affect optimization or context matching; we have not established the mechanism.
+Source: Our results · paired_accuracy_pct.csv, summary_pct.csv · 2 training seeds per condition
+
+31 | Independent algebraic extension (40s)
+Separate from Transformer training, we tested exact recovery under M_ij = u_i + v_j, a stronger prior than rank at most two. Observed entries form edges of a bipartite graph; connectivity makes row and column potentials identifiable up to a shared additive constant. We sampled 100 masks per size and density, for 3,200 trials. At n=100, full recovery rises from 22% at 461 entries to 54% at 576 and 99% at 921. This is a threshold for additive matrix completion, not a replication of Algorithm 1 or evidence of the Transformer’s internal mechanism.
+Source: Our results · additive_recovery_summary.csv · 100 trials per point
+
+32 | What did we learn? (25s)
+To conclude, the paper’s representation result survives our independent implementation. Reversed answers consistently improve exact arithmetic generalization. Absolute performance differed; the follow-up ablations identify context length and batch size as substantial configuration-level contributors, while sampling is minor. The limitations are two training seeds, approximate paper readings, different data sampling and fixed optimizer steps rather than fixed compute. Future work would compare train and test accuracy, vary the learning rate, and evaluate existing checkpoints with few-shot prompts to separate optimization from context effects. The main message is that the mathematical structure of the data and how the model is trained both matter.
+Source: Lee et al. · ICLR 2024 · Section 9; our measured reproduction and ablations
